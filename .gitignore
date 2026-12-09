@@ -1,0 +1,44 @@
+Agrega el siguiente contenido:
+# Terraform cache
+**/.terraform/
+
+# Terraform state
+*.tfstate
+*.tfstate.*
+*.tflock
+
+# Terraform variable values
+*.tfvars
+*.tfvars.json
+
+# Terraform backend configuration
+backend.hcl
+
+# Terraform execution plans
+*.tfplan
+tfplan
+
+# Terraform crash logs
+crash.log
+crash.*.log
+
+# Environment variables and credentials
+.env
+.env.*
+*.pem
+*.key
+.aws/
+
+# Python and Ansible cache
+__pycache__/
+*.pyc
+.venv/
+*.retry
+
+# Operating system files
+Thumbs.db
+.DS_Store
+
+# Example files
+!*.example
+!.env.example
