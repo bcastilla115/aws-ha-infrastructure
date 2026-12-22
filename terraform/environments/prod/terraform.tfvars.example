@@ -22,3 +22,5 @@ nat_per_az = true
 
 ami_id               = "YOUR_GOLDEN_AMI_ID"
 origin_verify_header = "YOUR_64_CHARACTER_HEX_SECRET"
+
+enable_waf = true
