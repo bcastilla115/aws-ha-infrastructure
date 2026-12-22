@@ -1,0 +1,16 @@
+---
+- name: Configure AWS HA web image
+  hosts: all
+  become: true
+  gather_facts: true
+
+  vars:
+    app_version: "1.0.0"
+
+  roles:
+    - common
+    - hardening
+    - nginx
+    - ssm
+    - cloudwatch
+    - validation

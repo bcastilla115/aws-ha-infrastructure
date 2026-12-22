@@ -1,0 +1,9 @@
+---
+- name: Install common system packages
+  ansible.builtin.dnf:
+    name:
+      - unzip
+      - jq
+      - tar
+    state: present
+    update_cache: true
