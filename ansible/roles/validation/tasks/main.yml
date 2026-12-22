@@ -1,0 +1,45 @@
+---
+- name: Validate Nginx configuration
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Validate application HTTP response
+  ansible.builtin.uri:
+    url: http://127.0.0.1/
+    status_code: 200
+
+- name: Validate application health endpoint
+  ansible.builtin.uri:
+    url: http://127.0.0.1/health
+    status_code: 200
+    return_content: true
+  register: health_response
+
+- name: Confirm health response
+  ansible.builtin.assert:
+    that:
+      - health_response.content | trim == "ok"
+
+- name: Validate application version
+  ansible.builtin.uri:
+    url: http://127.0.0.1/version
+    status_code: 200
+    return_content: true
+  register: version_response
+
+- name: Confirm application version
+  ansible.builtin.assert:
+    that:
+      - version_response.content | trim == app_version
+
+- name: Validate instance identification endpoint
+  ansible.builtin.uri:
+    url: http://127.0.0.1/instance
+    status_code: 200
+    return_content: true
+  register: instance_response
+
+- name: Confirm anonymous instance identifier
+  ansible.builtin.assert:
+    that:
+      - instance_response.content | trim is match('^node-[a-f0-9]{12}$')

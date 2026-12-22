@@ -1,0 +1,84 @@
+---
+- name: Install Nginx
+  ansible.builtin.dnf:
+    name: nginx
+    state: present
+
+- name: Create instance identification script
+  ansible.builtin.copy:
+    dest: /usr/local/bin/ha-instance-id
+    owner: root
+    group: root
+    mode: "0755"
+    content: |
+      #!/bin/bash
+      set -eu
+      node_id=$(tr -d '-' < /proc/sys/kernel/random/uuid | cut -c1-12)
+      printf 'node-%s\n' "$node_id" > /usr/share/nginx/html/instance-id.txt
+      chmod 0644 /usr/share/nginx/html/instance-id.txt
+
+- name: Create instance identification service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/ha-instance-id.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Generate anonymous web instance identifier
+      Before=nginx.service
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/bin/ha-instance-id
+      RemainAfterExit=yes
+
+      [Install]
+      WantedBy=multi-user.target
+
+- name: Create Nginx service override directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/nginx.service.d
+    state: directory
+    mode: "0755"
+
+- name: Configure Nginx service dependency
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/nginx.service.d/instance-id.conf
+    mode: "0644"
+    content: |
+      [Unit]
+      Requires=ha-instance-id.service
+      After=ha-instance-id.service
+
+- name: Deploy Nginx configuration
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/nginx.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/nginx -t -c %s
+  notify: Reload Nginx
+
+- name: Deploy web application
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /usr/share/nginx/html/index.html
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable instance identification service
+  ansible.builtin.systemd:
+    name: ha-instance-id.service
+    daemon_reload: true
+    enabled: true
+    state: started
+
+- name: Enable and start Nginx
+  ansible.builtin.systemd:
+    name: nginx
+    enabled: true
+    state: started
+
+- name: Apply pending handlers
+  ansible.builtin.meta: flush_handlers

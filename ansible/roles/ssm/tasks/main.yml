@@ -1,0 +1,6 @@
+---
+- name: Ensure SSM Agent is enabled
+  ansible.builtin.systemd:
+    name: amazon-ssm-agent
+    enabled: true
+    state: started

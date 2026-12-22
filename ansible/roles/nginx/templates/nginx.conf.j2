@@ -1,0 +1,53 @@
+user nginx;
+worker_processes auto;
+
+error_log /var/log/nginx/error.log warn;
+pid /run/nginx.pid;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+
+    access_log /var/log/nginx/access.log;
+
+    sendfile on;
+    keepalive_timeout 65;
+    server_tokens off;
+
+    server {
+        listen 80;
+        server_name _;
+
+        root /usr/share/nginx/html;
+        index index.html;
+
+        location / {
+            try_files $uri $uri/ =404;
+        }
+
+        location = /health {
+            access_log off;
+            default_type text/plain;
+            return 200 "ok\n";
+        }
+
+        location = /version {
+            default_type text/plain;
+            return 200 "{{ app_version }}\n";
+        }
+
+        location = /instance {
+            default_type text/plain;
+            add_header Cache-Control "no-store" always;
+            alias /usr/share/nginx/html/instance-id.txt;
+        }
+
+        location = /instance-id.txt {
+            return 404;
+        }
+    }
+}
