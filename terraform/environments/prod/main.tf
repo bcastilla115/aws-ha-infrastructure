@@ -27,3 +27,32 @@ module "iam" {
   environment  = local.environment
   tags         = local.common_tags
 }
+
+module "alb" {
+  source = "../../modules/alb"
+
+  project_name         = var.project_name
+  environment          = local.environment
+  vpc_id               = module.vpc.vpc_id
+  public_subnet_ids    = module.vpc.public_subnet_ids
+  alb_sg_id            = module.security.alb_sg_id
+  origin_verify_header = var.origin_verify_header
+  tags                 = local.common_tags
+}
+
+module "asg" {
+  source = "../../modules/asg"
+
+  project_name            = var.project_name
+  environment             = local.environment
+  ami_id                  = var.ami_id
+  private_subnet_ids      = module.vpc.private_subnet_ids
+  app_sg_id               = module.security.app_sg_id
+  instance_profile_name   = module.iam.instance_profile_name
+  target_group_arn        = module.alb.target_group_arn
+  target_group_arn_suffix = module.alb.target_group_arn_suffix
+  alb_arn_suffix          = module.alb.alb_arn_suffix
+  tags                    = local.common_tags
+
+  depends_on = [module.alb]
+}

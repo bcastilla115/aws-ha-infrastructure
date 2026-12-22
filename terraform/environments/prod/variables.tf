@@ -35,3 +35,14 @@ variable "nat_per_az" {
   type        = bool
   default     = true
 }
+
+variable "ami_id" {
+  description = "Golden AMI identifier built by Packer"
+  type        = string
+}
+
+variable "origin_verify_header" {
+  description = "Secret header for CloudFront origin verification"
+  type        = string
+  sensitive   = true
+}
