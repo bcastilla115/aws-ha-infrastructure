@@ -62,3 +62,18 @@ output "launch_template_version" {
   description = "Launch Template version"
   value       = module.asg.launch_template_version
 }
+
+output "cloudfront_distribution_id" {
+  description = "CloudFront distribution identifier"
+  value       = module.edge.distribution_id
+}
+
+output "cloudfront_url" {
+  description = "Public HTTPS application URL"
+  value       = "https://${module.edge.distribution_domain_name}"
+}
+
+output "waf_arn" {
+  description = "AWS WAF Web ACL ARN"
+  value       = module.edge.waf_arn
+}

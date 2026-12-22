@@ -46,3 +46,9 @@ variable "origin_verify_header" {
   type        = string
   sensitive   = true
 }
+
+variable "enable_waf" {
+  description = "Enable AWS WAF protection"
+  type        = bool
+  default     = true
+}
