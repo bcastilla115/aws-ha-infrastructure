@@ -1,0 +1,51 @@
+name: Terraform CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  terraform-validation:
+    name: Terraform Validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@5e8dbf3c6d9deaf4193ca7a8fb23f2ac83bb6c85
+        with:
+          terraform_version: "1.15.8"
+          terraform_wrapper: false
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive terraform
+
+      - name: Initialize bootstrap
+        working-directory: terraform/bootstrap
+        run: terraform init -backend=false -input=false
+
+      - name: Validate bootstrap
+        working-directory: terraform/bootstrap
+        run: terraform validate
+
+      - name: Initialize production
+        working-directory: terraform/environments/prod
+        run: terraform init -backend=false -input=false
+
+      - name: Validate production
+        working-directory: terraform/environments/prod
+        run: terraform validate

@@ -1,0 +1,63 @@
+name: Image CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image-validation:
+    name: Packer and Ansible Validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+
+      - name: Setup Packer
+        uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789
+        with:
+          version: "1.16.3"
+
+      - name: Install Ansible
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ansible-venv"
+          "$RUNNER_TEMP/ansible-venv/bin/pip" install ansible-core==2.16.3
+          echo "$RUNNER_TEMP/ansible-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Check Packer formatting
+        working-directory: packer
+        run: packer fmt -check .
+
+      - name: Initialize Packer plugins
+        working-directory: packer
+        run: packer init .
+
+      - name: Validate Packer syntax
+        working-directory: packer
+        run: packer validate -syntax-only .
+
+      - name: Validate Ansible playbook
+        working-directory: ansible
+        run: |
+          export ANSIBLE_CONFIG="$PWD/ansible.cfg"
+          export ANSIBLE_ROLES_PATH="$PWD/roles"
+          ansible-playbook -i localhost, --syntax-check playbooks/image.yml
+
+      - name: List Ansible tasks
+        working-directory: ansible
+        run: |
+          export ANSIBLE_CONFIG="$PWD/ansible.cfg"
+          export ANSIBLE_ROLES_PATH="$PWD/roles"
+          ansible-playbook -i localhost, --list-tasks playbooks/image.yml
