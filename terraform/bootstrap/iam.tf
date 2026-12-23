@@ -13,7 +13,7 @@ resource "aws_iam_role" "github_plan" {
         Condition = {
           StringEquals = {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-            "token.actions.githubusercontent.com:sub" = "repo:${var.github_repository}:ref:refs/heads/main"
+            "token.actions.githubusercontent.com:sub" = "repo:${var.github_oidc_repository}:ref:refs/heads/main"
           }
         }
       }
@@ -86,6 +86,16 @@ resource "aws_iam_role_policy" "github_plan" {
           "${aws_s3_bucket.state.arn}/dev/terraform.tfstate.tflock",
           "${aws_s3_bucket.state.arn}/prod/terraform.tfstate.tflock"
         ]
+      },
+      {
+        Sid    = "ReadAuditBucket"
+        Effect = "Allow"
+        Action = [
+          "s3:GetBucket*",
+          "s3:GetEncryptionConfiguration",
+          "s3:ListBucket"
+        ]
+        Resource = "arn:aws:s3:::${var.project_name}-prod-audit-${data.aws_caller_identity.current.account_id}"
       }
     ]
   })
@@ -106,10 +116,7 @@ resource "aws_iam_role" "github_apply" {
         Condition = {
           StringEquals = {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-            "token.actions.githubusercontent.com:sub" = [
-              "repo:${var.github_repository}:environment:dev",
-              "repo:${var.github_repository}:environment:prod"
-            ]
+            "token.actions.githubusercontent.com:sub" = "repo:${var.github_oidc_repository}:ref:refs/heads/main"
           }
         }
       }
@@ -161,11 +168,9 @@ resource "aws_iam_role_policy" "github_apply" {
         ]
       },
       {
-        Sid    = "ReadNetwork"
-        Effect = "Allow"
-        Action = [
-          "ec2:Describe*"
-        ]
+        Sid      = "ReadNetwork"
+        Effect   = "Allow"
+        Action   = ["ec2:Describe*"]
         Resource = "*"
       },
       {
@@ -203,6 +208,108 @@ resource "aws_iam_role_policy" "github_apply" {
   })
 }
 
+resource "aws_iam_role_policy" "github_apply_workload" {
+  name = "ha-github-apply-workload-policy"
+  role = aws_iam_role.github_apply.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+
+    Statement = [
+      {
+        Sid    = "ManageApplicationInfrastructure"
+        Effect = "Allow"
+        Action = [
+          "ec2:CreateSecurityGroup",
+          "ec2:DeleteSecurityGroup",
+          "ec2:AuthorizeSecurityGroup*",
+          "ec2:RevokeSecurityGroup*",
+          "ec2:ModifySecurityGroupRules",
+          "ec2:CreateLaunchTemplate*",
+          "ec2:DeleteLaunchTemplate*",
+          "ec2:ModifyLaunchTemplate",
+          "ec2:RunInstances",
+          "elasticloadbalancing:*",
+          "autoscaling:*",
+          "cloudfront:*",
+          "wafv2:*",
+          "cloudwatch:*",
+          "logs:*",
+          "cloudtrail:*"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "ManageApplicationInstanceProfile"
+        Effect = "Allow"
+        Action = [
+          "iam:CreateInstanceProfile",
+          "iam:DeleteInstanceProfile",
+          "iam:GetInstanceProfile",
+          "iam:AddRoleToInstanceProfile",
+          "iam:RemoveRoleFromInstanceProfile",
+          "iam:TagInstanceProfile",
+          "iam:UntagInstanceProfile"
+        ]
+        Resource = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:instance-profile/${var.project_name}-prod-app-profile"
+      },
+      {
+        Sid    = "ReadApplicationRole"
+        Effect = "Allow"
+        Action = [
+          "iam:GetRole",
+          "iam:ListInstanceProfilesForRole"
+        ]
+        Resource = aws_iam_role.app["prod"].arn
+      },
+      {
+        Sid      = "PassApplicationRole"
+        Effect   = "Allow"
+        Action   = "iam:PassRole"
+        Resource = aws_iam_role.app["prod"].arn
+
+        Condition = {
+          StringEquals = {
+            "iam:PassedToService" = "ec2.amazonaws.com"
+          }
+        }
+      },
+      {
+        Sid      = "CreateServiceLinkedRoles"
+        Effect   = "Allow"
+        Action   = "iam:CreateServiceLinkedRole"
+        Resource = "*"
+
+        Condition = {
+          StringEquals = {
+            "iam:AWSServiceName" = [
+              "autoscaling.amazonaws.com",
+              "elasticloadbalancing.amazonaws.com"
+            ]
+          }
+        }
+      },
+      {
+        Sid    = "ManageAuditBucket"
+        Effect = "Allow"
+        Action = [
+          "s3:Get*",
+          "s3:ListBucket*",
+          "s3:CreateBucket",
+          "s3:DeleteBucket*",
+          "s3:PutBucket*",
+          "s3:PutEncryptionConfiguration",
+          "s3:DeleteObject*"
+        ]
+        Resource = [
+          "arn:aws:s3:::${var.project_name}-prod-audit-${data.aws_caller_identity.current.account_id}",
+          "arn:aws:s3:::${var.project_name}-prod-audit-${data.aws_caller_identity.current.account_id}/*"
+        ]
+      }
+    ]
+  })
+}
+
 resource "aws_iam_role" "github_packer" {
   name = "ha-github-packer-role"
 
@@ -218,7 +325,7 @@ resource "aws_iam_role" "github_packer" {
         Condition = {
           StringEquals = {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-            "token.actions.githubusercontent.com:sub" = "repo:${var.github_repository}:environment:packer"
+            "token.actions.githubusercontent.com:sub" = "repo:${var.github_oidc_repository}:environment:packer"
           }
         }
       }
@@ -239,11 +346,9 @@ resource "aws_iam_role_policy" "github_packer" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid    = "ReadEC2Resources"
-        Effect = "Allow"
-        Action = [
-          "ec2:Describe*"
-        ]
+        Sid      = "ReadEC2Resources"
+        Effect   = "Allow"
+        Action   = ["ec2:Describe*"]
         Resource = "*"
       },
       {
