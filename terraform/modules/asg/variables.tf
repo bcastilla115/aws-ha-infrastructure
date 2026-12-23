@@ -84,3 +84,9 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "cloudwatch_agent_config" {
+  description = "CloudWatch Agent configuration"
+  type        = string
+  default     = null
+}

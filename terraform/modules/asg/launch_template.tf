@@ -3,6 +3,16 @@ resource "aws_launch_template" "web" {
   image_id      = var.ami_id
   instance_type = var.instance_type
 
+  user_data = var.cloudwatch_agent_config == null ? null : base64encode(
+    replace(
+      templatefile("${path.module}/cloudwatch-user-data.sh.tftpl", {
+        agent_config = var.cloudwatch_agent_config
+      }),
+      "\r\n",
+      "\n"
+    )
+  )
+
   iam_instance_profile {
     name = var.instance_profile_name
   }

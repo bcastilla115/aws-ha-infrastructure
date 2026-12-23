@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+
+mkdir -p /opt/aws/amazon-cloudwatch-agent/etc
+
+cat > /opt/aws/amazon-cloudwatch-agent/etc/ha-config.json <<'EOF'
+${agent_config}
+EOF
+
+systemctl enable amazon-cloudwatch-agent
+
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+  -a fetch-config \
+  -m ec2 \
+  -c file:/opt/aws/amazon-cloudwatch-agent/etc/ha-config.json \
+  -s
+
+  

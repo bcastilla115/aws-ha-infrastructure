@@ -77,3 +77,18 @@ output "waf_arn" {
   description = "AWS WAF Web ACL ARN"
   value       = module.edge.waf_arn
 }
+
+output "nginx_access_log_group" {
+  description = "Nginx access log group"
+  value       = module.monitoring.access_log_group_name
+}
+
+output "nginx_error_log_group" {
+  description = "Nginx error log group"
+  value       = module.monitoring.error_log_group_name
+}
+
+output "monitoring_alarm_names" {
+  description = "CloudWatch monitoring alarms"
+  value       = module.monitoring.alarm_names
+}
