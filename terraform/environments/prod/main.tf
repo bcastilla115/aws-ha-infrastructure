@@ -53,6 +53,7 @@ module "asg" {
   target_group_arn_suffix = module.alb.target_group_arn_suffix
   alb_arn_suffix          = module.alb.alb_arn_suffix
   tags                    = local.common_tags
+  cloudwatch_agent_config = module.monitoring.agent_config
 
   depends_on = [module.alb]
 }
@@ -66,4 +67,16 @@ module "edge" {
   origin_verify_header = var.origin_verify_header
   enable_waf           = var.enable_waf
   tags                 = local.common_tags
+}
+
+module "monitoring" {
+  source = "../../modules/monitoring"
+
+  project_name            = var.project_name
+  environment             = local.environment
+  alb_arn_suffix          = module.alb.alb_arn_suffix
+  target_group_arn_suffix = module.alb.target_group_arn_suffix
+  minimum_healthy_hosts   = 2
+  log_retention_days      = 7
+  tags                    = local.common_tags
 }
