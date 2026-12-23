@@ -20,3 +20,8 @@ variable "enable_github_oidc" {
   type        = bool
   default     = false
 }
+
+variable "github_oidc_repository" {
+  description = "GitHub repository identity for OIDC authentication"
+  type        = string
+}
