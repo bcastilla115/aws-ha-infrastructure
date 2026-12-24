@@ -114,7 +114,7 @@ resource "aws_cloudtrail" "audit" {
   enable_logging                = true
   enable_log_file_validation    = true
   include_global_service_events = true
-  is_multi_region_trail         = true
+  is_multi_region_trail         = false
   is_organization_trail         = false
 
   event_selector {

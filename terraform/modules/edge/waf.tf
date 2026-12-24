@@ -1,5 +1,6 @@
 resource "aws_wafv2_web_acl" "edge" {
-  count = var.enable_waf ? 1 : 0
+  count  = var.enable_waf ? 1 : 0
+  region = "us-east-1"
 
   name        = "${var.project_name}-${var.environment}-waf"
   description = "CloudFront web application protection"
