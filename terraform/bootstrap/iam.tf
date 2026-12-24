@@ -39,6 +39,7 @@ resource "aws_iam_role_policy" "github_plan" {
         Action = [
           "ec2:Describe*",
           "elasticloadbalancing:Describe*",
+          "ec2:GetManagedPrefixListEntries",
           "autoscaling:Describe*",
           "iam:Get*",
           "iam:List*",
@@ -91,8 +92,7 @@ resource "aws_iam_role_policy" "github_plan" {
         Sid    = "ReadAuditBucket"
         Effect = "Allow"
         Action = [
-          "s3:GetBucket*",
-          "s3:GetEncryptionConfiguration",
+          "s3:Get*",
           "s3:ListBucket"
         ]
         Resource = "arn:aws:s3:::${var.project_name}-prod-audit-${data.aws_caller_identity.current.account_id}"
@@ -170,7 +170,7 @@ resource "aws_iam_role_policy" "github_apply" {
       {
         Sid      = "ReadNetwork"
         Effect   = "Allow"
-        Action   = ["ec2:Describe*"]
+        Action   = ["ec2:Describe*", "ec2:GetManagedPrefixListEntries"]
         Resource = "*"
       },
       {
