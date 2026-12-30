@@ -1,4 +1,3 @@
-Agrega el siguiente contenido:
 # Terraform cache
 **/.terraform/
 
@@ -10,6 +9,12 @@ Agrega el siguiente contenido:
 # Terraform variable values
 *.tfvars
 *.tfvars.json
+
+# Packer variable values
+*.pkrvars.hcl
+*.pkrvars.json
+*.auto.pkrvars.hcl
+*.auto.pkrvars.json
 
 # Terraform backend configuration
 backend.hcl
